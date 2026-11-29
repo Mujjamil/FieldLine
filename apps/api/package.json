@@ -1,0 +1,20 @@
+{
+  "name": "@field/api",
+  "version": "1.0.0",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "esbuild src/main.ts --bundle --platform=node --target=node22 --format=cjs --external:@nestjs/* --external:pg --external:reflect-metadata --outfile=dist/main.cjs"
+  },
+  "dependencies": {
+    "@field/shared": "1.0.0",
+    "@nestjs/common": "^11.1.0",
+    "@nestjs/core": "^11.1.0",
+    "@nestjs/platform-express": "^11.1.0",
+    "pg": "^8.16.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

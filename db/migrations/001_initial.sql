@@ -1,0 +1,15 @@
+CREATE EXTENSION IF NOT EXISTS postgis;
+CREATE TYPE account_role AS ENUM ('member','admin');
+CREATE TYPE sharing_state AS ENUM ('active','paused','stopped');
+CREATE TABLE organizations(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), name text NOT NULL UNIQUE);
+CREATE TABLE users(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), org uuid NOT NULL REFERENCES organizations, email text UNIQUE NOT NULL, password_hash text NOT NULL, role account_role NOT NULL);
+CREATE TABLE devices(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), owner uuid NOT NULL REFERENCES users, name text NOT NULL);
+CREATE TABLE credentials(digest text PRIMARY KEY, owner uuid NOT NULL REFERENCES users, device uuid REFERENCES devices, expires timestamptz NOT NULL);
+CREATE TABLE invitations(digest text PRIMARY KEY, recipient uuid NOT NULL REFERENCES users, issuer uuid NOT NULL REFERENCES users, expires timestamptz NOT NULL, redeemed timestamptz);
+CREATE TABLE consents(device uuid REFERENCES devices, version text, accepted timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(device,version));
+CREATE TABLE sessions(id uuid PRIMARY KEY, device uuid NOT NULL REFERENCES devices, state sharing_state NOT NULL DEFAULT 'active', started timestamptz NOT NULL DEFAULT clock_timestamp(), changed timestamptz NOT NULL DEFAULT clock_timestamp());
+CREATE UNIQUE INDEX one_active ON sessions(device) WHERE state='active';
+CREATE TABLE events(id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, device uuid NOT NULL REFERENCES devices, session uuid REFERENCES sessions, action text NOT NULL, created timestamptz NOT NULL DEFAULT clock_timestamp());
+CREATE TABLE points(session uuid REFERENCES sessions, id uuid, position geography(Point,4326) NOT NULL, measured timestamptz NOT NULL, received timestamptz NOT NULL DEFAULT clock_timestamp(), accuracy double precision NOT NULL CHECK(accuracy>=0), PRIMARY KEY(session,id));
+CREATE INDEX latest_point ON points(session,measured DESC);
+CREATE INDEX device_sessions ON sessions(device,started DESC);

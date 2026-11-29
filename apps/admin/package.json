@@ -1,0 +1,23 @@
+{
+  "name": "@field/admin",
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@field/shared": "1.0.0",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "leaflet": "^1.9.4",
+    "tailwindcss": "^4.1.0",
+    "@tailwindcss/vite": "^4.1.0",
+    "vite": "^7.1.0"
+  },
+  "devDependencies": {
+    "@types/leaflet": "^1.9.20",
+    "@types/react": "~19.1.10",
+    "@types/react-dom": "~19.1.0"
+  }
+}

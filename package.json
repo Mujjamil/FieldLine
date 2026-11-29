@@ -1,0 +1,31 @@
+{
+  "name": "fieldline",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "api": "node --env-file=.env --import tsx apps/api/src/main.ts",
+    "admin": "npm run dev -w @field/admin",
+    "mobile": "npm start -w @field/mobile",
+    "migrate": "node --env-file=.env scripts/database.mjs migrate",
+    "seed": "node --env-file=.env scripts/database.mjs seed",
+    "test": "node --env-file=.env --import tsx --test apps/api/test/*.test.ts",
+    "typecheck": "npm run typecheck --workspaces",
+    "lint": "eslint apps packages scripts",
+    "build": "npm run build --workspaces --if-present",
+    "db:embedded": "pglite-server --host=127.0.0.1 --port=5433 --db=.fieldline-db --max-connections=8 --extensions=@electric-sql/pglite-postgis:postgis"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
+    "@electric-sql/pglite-postgis": "^0.3.1",
+    "@electric-sql/pglite-socket": "^0.3.1",
+    "@types/node": "^22.0.0",
+    "@types/pg": "^8.15.0",
+    "eslint": "^9.35.0",
+    "tsx": "^4.20.0",
+    "typescript": "~5.9.2",
+    "typescript-eslint": "^8.43.0"
+  }
+}

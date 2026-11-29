@@ -1,0 +1,17 @@
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    platform: linux/amd64
+    environment:
+      POSTGRES_USER: field
+      POSTGRES_PASSWORD: local-demo-only
+      POSTGRES_DB: field
+    ports: ["127.0.0.1:5433:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U field"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  pgdata:
