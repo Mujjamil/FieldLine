@@ -18,11 +18,23 @@ async function api(path: string, token: string, body?: unknown) {
   if (!r.ok) throw Error(data.message);
   return data;
 }
+function sharingLabel(device: Device) {
+  if (device.state === "active" && !device.current_session) {
+    return "Waiting for first location";
+  }
+  return device.state;
+}
+
 function App() {
   const [token, auth] = useState(""),
     [account, setAccount] = useState(""),
     [devices, setDevices] = useState<Device[]>([]),
     [selected, select] = useState("");
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const visibleDevices = devices.filter(device =>
+    (device.name + " " + device.id).toLowerCase().includes(search.trim().toLowerCase()) &&
+    (!statusFilter || sharingLabel(device) === statusFilter));
   const [error, fail] = useState(""),
     [pollError, setPollError] = useState(""),
     [invite, showInvite] = useState(false),
@@ -133,7 +145,6 @@ function App() {
       <main className="dashboard">
         <section className="heading">
           <div>
-            <p className="eyebrow">Organization workspace</p>
             <h1>Device map</h1>
           </div>
           <button
@@ -169,14 +180,20 @@ function App() {
               Devices <small>{devices.length}</small>
             </h2>
             {devices.length === 0 && <p>No enrolled devices loaded.</p>}
-            {devices.map((item) => (
+            <label>Find device<input type="search" value={search} onChange={e=>setSearch(e.target.value)} /></label>
+            <label>Sharing status<select value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}>
+              <option value="">All devices</option>
+              {["active","paused","stopped","Waiting for first location"].map(s=><option key={s}>{s}</option>)}
+            </select></label>
+            {devices.length > 0 && !visibleDevices.length && <p>No matching devices.</p>}
+            {visibleDevices.map((item) => (
               <button
                 key={item.id}
                 className={"device " + (selected === item.id ? "chosen" : "")}
                 onClick={() => select(item.id)}
               >
                 <b>{item.name}</b>
-                <span>{item.state}</span>
+                <span>{sharingLabel(item)}</span>
               </button>
             ))}
           </aside>
@@ -203,7 +220,7 @@ function App() {
                 <h2>{d.name}</h2>
                 <dl>
                   {Object.entries({
-                    Sharing: d.state,
+                    Sharing: sharingLabel(d),
                     Measured: d.measured
                       ? new Date(d.measured).toLocaleString()
                       : "—",

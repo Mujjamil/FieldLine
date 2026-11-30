@@ -83,6 +83,7 @@ if __name__ == "__main__":
     signal.signal(signal.SIGTERM, stop)
     try:
         service("database", 5433, ["npm", "run", "db:embedded"])
+        subprocess.run(["npm", "run", "migrate"], cwd=ROOT, check=True)
         service("API", 3000, ["npm", "run", "api"])
         service("dashboard", 5173, ["npm", "run", "admin"])
         service("Metro", 8081, ["npm", "run", "start", "-w", "@field/mobile", "--", "--localhost", "--port", "8081"])

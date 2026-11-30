@@ -9,7 +9,7 @@ type Session = {
   state: "active" | "paused" | "stopped";
   pending: boolean;
 };
-type Saved = { token: string; accepted: boolean; session: Session | null };
+type Saved = { intervalSeconds?: number; lastUpload?: string; token: string; accepted: boolean; session: Session | null };
 let saved: Saved = { token: "", accepted: false, session: null };
 let queued: Point[] = [];
 let subscription: Location.LocationSubscription | undefined;
@@ -29,6 +29,7 @@ export const snapshot = () => ({
   ...saved,
   message,
   queued: queued.length,
+  intervalSeconds: saved.intervalSeconds ?? 5,
   starting,
 });
 export async function request(
@@ -72,6 +73,12 @@ export function report(e: unknown) {
 }
 export async function enroll(token: string) {
   saved = { token, accepted: false, session: null };
+  await persist();
+}
+export async function setIntervalSeconds(seconds: number) {
+  if (saved.session?.state === "active") throw Error("Pause sharing before changing the interval.");
+  if (![5, 15, 60].includes(seconds)) throw Error("Unsupported interval");
+  saved.intervalSeconds = seconds;
   await persist();
 }
 export async function accept() {
@@ -122,6 +129,8 @@ export async function sync() {
         await request("/sessions/" + s.id + "/points", { points });
         if (saved.session === s) {
           queued = queued.slice(points.length);
+          saved.lastUpload = new Date().toISOString();
+          await persist();
           message = "";
         }
       }
@@ -160,7 +169,7 @@ export async function start() {
     const handle = await Location.watchPositionAsync(
       {
         accuracy: Location.Accuracy.Balanced,
-        timeInterval: 5000,
+        timeInterval: (saved.intervalSeconds ?? 5) * 1000,
         distanceInterval: 0,
       },
       (location) => {

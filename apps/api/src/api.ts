@@ -276,8 +276,11 @@ class Api {
   }
   @Get("devices") async list(@Headers("authorization") h: string) {
     const u = await identity(h, "admin");
-    return (await pool.query(devicesSQL + " ORDER BY d.name,d.id", [u.org]))
-      .rows;
+    return transaction(async c => {
+      const { rows } = await c.query(devicesSQL + " ORDER BY d.name,d.id", [u.org]);
+      await c.query("INSERT INTO location_access(actor,organization,action,device_ids) VALUES($1,$2,'map',$3)", [u.id,u.org,rows.filter(d => d.measured).map(d => d.id)]);
+      return rows;
+    });
   }
   @Get("devices/:id") async detail(
     @Headers("authorization") h: string,
@@ -289,6 +292,7 @@ class Api {
       rows: [d],
     } = await pool.query(devicesSQL + " AND d.id=$2", [u.org, id]);
     if (!d) throw new NotFoundException();
+    await pool.query("INSERT INTO location_access(actor,organization,action,device_ids) VALUES($1,$2,'detail',$3)", [u.id,u.org,[id]]);
     return d;
   }
 }

@@ -1,17 +1,45 @@
 import React, { useEffect, useState } from "react";
 import {
   AppState,
-  Button,
+  Pressable,
+  StatusBar,
+  StyleSheet,
+  type TextProps,
   Linking,
   ScrollView,
-  Text,
+  Text as NativeText,
   TextInput,
   View,
 } from "react-native";
 import * as Location from "expo-location";
 import { disclosure, version } from "@field/shared";
 import * as sharing from "./sharing";
+import {useFonts, isLoaded} from "expo-font";
+import {InstrumentSerif_400Regular} from "@expo-google-fonts/instrument-serif/400Regular";
+import {DMSans_400Regular} from "@expo-google-fonts/dm-sans/400Regular";
+import {DMSans_600SemiBold} from "@expo-google-fonts/dm-sans/600SemiBold";
+
+const ink = "#202b39";
+const paper = "#f7f5ef";
+const styles = StyleSheet.create({
+  body: {fontSize:16, lineHeight:23,color:ink},
+  status: {padding:18, borderLeftWidth:4, borderLeftColor:"#254fbf", backgroundColor:"#e6ecfa",fontSize:20},
+  field: {backgroundColor:"#fffefa",borderWidth:1,borderColor:"#a4a9ae",borderRadius:4,padding:13,marginTop:6,fontSize:17,color:ink},
+  action: {minHeight:48, paddingHorizontal:16, paddingVertical:11, borderRadius:4, justifyContent:"center",alignItems:"center",borderWidth:1},
+});
+function Text({style,...props}:TextProps) {
+  return <NativeText {...props} style={[styles.body,{fontFamily:isLoaded("DMSans_400Regular")?"DMSans_400Regular":"sans-serif"},style]}/>;
+}
+function Button({title,onPress,disabled=false,color}:{title:string;onPress:()=>void;disabled?:boolean;color?:string}){
+  const fill = disabled ? "#e5e5e0" : color || paper;
+  return <Pressable accessibilityRole="button" accessibilityState={{disabled}} disabled={disabled} onPress={onPress}
+    style={({pressed})=>[styles.action,{backgroundColor:fill,borderColor:disabled?"#dcddd8":color||"#a4a9ae",opacity:pressed?0.78:1}]}>
+    <Text style={{fontFamily:isLoaded("DMSans_600SemiBold")?"DMSans_600SemiBold":"sans-serif-medium",color:disabled?"#626973":color?"white":ink}}>{title}</Text>
+  </Pressable>;
+}
 export default function App() {
+  const [fontsReady]=useFonts({InstrumentSerif_400Regular,DMSans_400Regular,DMSans_600SemiBold});
+  const headingFont=fontsReady?"InstrumentSerif_400Regular":"serif";
   const [model, setModel] = useState(sharing.snapshot),
     [ready, setReady] = useState(false),
     [busy, setBusy] = useState(false);
@@ -73,13 +101,8 @@ export default function App() {
           secureTextEntry={secret}
           value={value}
           onChangeText={set}
-          style={{
-            borderWidth: 1,
-            borderColor: "#82968c",
-            padding: 12,
-            borderRadius: 6,
-            marginTop: 5,
-          }}
+          accessibilityLabel={label}
+          style={styles.field}
         />
       </View>
     );
@@ -87,7 +110,7 @@ export default function App() {
   const button = (label: string, fn: () => Promise<void>, disabled = false) => (
     <Button
       title={label}
-      color="#175946"
+      color="#254fbf"
       disabled={busy || disabled}
       onPress={() => run(fn)}
     />
@@ -96,12 +119,14 @@ export default function App() {
   return (
     <ScrollView
       keyboardShouldPersistTaps="handled"
-      contentContainerStyle={{ padding: 26, paddingTop: 64, gap: 18 }}
+      style={{backgroundColor:paper}}
+      contentContainerStyle={{padding:24,paddingTop:Math.max(48,(StatusBar.currentHeight??24)+16),paddingBottom:60,gap:14,width:"100%",maxWidth:580,alignSelf:"center"}}
     >
-      <Text style={{ fontSize: 17, color: "#175946", fontWeight: "700" }}>
+      <StatusBar barStyle="dark-content" />
+      <View style={{borderBottomWidth:2,borderColor:ink,paddingBottom:12}}><Text style={{ fontSize:28,lineHeight:34,fontFamily:headingFont }}>
         Fieldline
-      </Text>
-      <Text style={{ fontSize: 30, fontWeight: "600" }}>
+      </Text></View>
+      <Text style={{ fontSize:48,lineHeight:54,fontFamily:headingFont,letterSpacing:-1 }}>
         {!ready
           ? "Opening device"
           : !model.token
@@ -148,10 +173,34 @@ export default function App() {
           </>
         ) : (
           <>
-            <Text accessibilityLiveRegion="polite">
+            <Text accessibilityLiveRegion="polite" style={styles.status}>
               Sharing {state}
               {model.session?.pending ? " · Waiting to sync" : ""}
             </Text>
+            {button(
+              "Start sharing",
+              sharing.start,
+              !granted || state === "active" || model.session?.pending,
+            )}
+            <Button
+              title="Pause"
+              disabled={state !== "active"}
+              onPress={() => void sharing.close("paused").catch(sharing.report)}
+            />
+            <Button
+              title="Stop"
+              disabled={state === "stopped"}
+              onPress={() =>
+                void sharing.close("stopped").catch(sharing.report)
+              }
+            />
+            <Text>Last successful upload: {model.lastUpload ? new Date(model.lastUpload).toLocaleString() : "None yet"}</Text>
+            <Text>Balanced location interval: {model.intervalSeconds} seconds</Text>
+            <View style={{ flexDirection: "row", gap: 8 }}>
+              {[5, 15, 60].map(seconds => <Button key={seconds} title={seconds + " s"} disabled={busy || state === "active" || model.intervalSeconds === seconds} onPress={() => run(() => sharing.setIntervalSeconds(seconds))} />)}
+            </View>
+            <Text>Change the interval while sharing is paused or stopped. Android determines when a fix is available.</Text>
+            <Button title="Location permission settings" onPress={() => void Linking.openSettings().catch(sharing.report)} />
             {!granted && (
               <>
                 <Text>
@@ -180,23 +229,6 @@ export default function App() {
               Leaving the app pauses sharing. {model.queued} points waiting to
               upload.
             </Text>
-            {button(
-              "Start sharing",
-              sharing.start,
-              !granted || state === "active" || model.session?.pending,
-            )}
-            <Button
-              title="Pause"
-              disabled={state !== "active"}
-              onPress={() => void sharing.close("paused").catch(sharing.report)}
-            />
-            <Button
-              title="Stop"
-              disabled={state === "stopped"}
-              onPress={() =>
-                void sharing.close("stopped").catch(sharing.report)
-              }
-            />
           </>
         ))}
       {!!model.message && (
