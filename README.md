@@ -47,28 +47,9 @@ Use the seeded password for these accounts. Each organization starts with one cl
 
 ## Restart the demo on this Mac
 
-Open the project folder in VS Code. Run each command in a separate terminal and leave it running. Start the database first.
+After the initial setup and seed, open one terminal in the project folder and run `npm run demo` (requires Python 3). It starts the embedded database, API, dashboard and Metro, and reuses services already listening. Open [the dashboard](http://localhost:5173). Keep the terminal open while testing.
 
-| Terminal | Command |
-| --- | --- |
-| 1 | `npm run db:embedded` |
-| 2 | `npm run api` |
-| 3 | `npm run admin` |
-| 4, for Android | `npm run mobile -- --localhost` |
-
-Open [the admin dashboard](http://localhost:5173). The existing embedded database preserves the demo accounts, invitations and device enrollments.
-
-For a phone with Fieldline already installed, keep the phone and Mac on the same Wi-Fi and enable **Wireless debugging**. In another terminal, run:
-
-```sh
-export PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
-adb devices -l
-adb reverse tcp:3000 tcp:3000
-adb reverse tcp:8081 tcp:8081
-adb shell am start -a android.intent.action.VIEW -d 'exp+fieldline://expo-development-client/?url=http%3A%2F%2F127.0.0.1%3A8081' org.fieldline.demo
-```
-
-Run the forwarding commands once the phone is listed as `device`. They assume one attached device. If you have multiple devices, add `-s DEVICE_SERIAL` after `adb` for each phone command. Stop each server with **Ctrl+C** in its terminal.
+With Wireless debugging on and the Mac and paired phone on the same Wi-Fi, the launcher detects a single connected Android device, forwards both ports and opens the installed Fieldline app. You can connect the phone after the website starts. Ctrl+C stops the services this launcher started. If another terminal is already serving an older project copy, stop that service before launching to use your current source.
 
 ## Install the Android development build
 

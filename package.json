@@ -15,7 +15,8 @@
     "typecheck": "npm run typecheck --workspaces",
     "lint": "eslint apps packages scripts",
     "build": "npm run build --workspaces --if-present",
-    "db:embedded": "pglite-server --host=127.0.0.1 --port=5433 --db=.fieldline-db --max-connections=8 --extensions=@electric-sql/pglite-postgis:postgis"
+    "db:embedded": "pglite-server --host=127.0.0.1 --port=5433 --db=.fieldline-db --max-connections=8 --extensions=@electric-sql/pglite-postgis:postgis",
+    "demo": "python3 scripts/demo.py"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.1",
