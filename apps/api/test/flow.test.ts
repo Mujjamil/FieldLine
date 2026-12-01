@@ -68,6 +68,7 @@ test("two organizations, one-time enrollment, consent and session lifecycle", as
       measured: new Date().toISOString(),
     };
     const recent = {
+      batteryPercent: 0,
       ...old,
       id: randomUUID(),
       latitude: 21,
@@ -92,6 +93,14 @@ test("two organizations, one-time enrollment, consent and session lifecycle", as
         assert.equal(d.latitude, 21);
         assert.equal(d.measured, recent.measured);
         assert.equal(d.accuracy, 7);
+        assert.equal(d.battery_percent, 0);
+        assert.equal(d.battery_measured, recent.measured);
+        await call(path + "/points", token, {points:[{...recent,batteryPercent:101}]}, 400);
+        const newer = {...old,id:randomUUID(),measured:new Date(Date.parse(recent.measured)+1).toISOString()};
+        await call(path + "/points", token, {points:[newer]});
+        const after = await call("/devices/"+device,a);
+        assert.equal(after.battery_measured,recent.measured);
+        assert.equal(after.battery_percent,0);
         assert.ok(d.received);
         await call(
           path + "/points",

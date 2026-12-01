@@ -135,3 +135,7 @@ The migration, seed and HTTP checks ran using an isolated PGlite PostgreSQL runt
 - Select the production map plan, hosting region, TLS endpoint, secret management, account provisioning, credential renewal/revocation, authentication rate limits and database backup/recovery process. Resolve dependency audit findings before release.
 - Set retention, deletion and consent-withdrawal policies for location points, audit records and backups. This milestone retains stored points after Stop and has no automatic purge job.
 - Later milestones include iOS, location history and CSV exports, geofences, alerts and real-time streaming.
+
+### Battery reporting
+
+The updated disclosure covers reporting charge while sharing. Existing members review it again. Each eligible location fix can include a whole-number battery percentage (0–100). The device panel shows the last available reading with its associated measurement time. An unavailable reading leaves location sharing operational. Older development builds need a one-time Android rebuild to include Expo Battery. Pair the phone, select the Java runtime described above, and run `npm run android -w @field/mobile`. Restart the API after applying the migration with `npm run migrate`, or start a fresh `npm run demo` session.

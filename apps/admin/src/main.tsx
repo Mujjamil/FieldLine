@@ -230,6 +230,8 @@ function App() {
                         : age < 60
                           ? age + " s"
                           : Math.floor(age / 60) + " min",
+                    "Last reported battery": d.battery_percent == null ? "Not reported" : d.battery_percent + "%",
+                    ...(d.battery_measured ? {"Battery update": new Date(d.battery_measured).toLocaleString()} : {}),
                     Coordinates: d.latitude === null || d.longitude === null ? "—" : d.latitude.toFixed(5) + ", " + d.longitude.toFixed(5),
                     "Accuracy radius":
                       d.accuracy === null ? "—" : "± " + d.accuracy + " m",

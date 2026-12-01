@@ -2,14 +2,15 @@ import { AppState } from "react-native";
 import * as Location from "expo-location";
 import * as SecureStore from "expo-secure-store";
 import { randomUUID } from "expo-crypto";
-import { point, type Point } from "@field/shared";
+import { requireOptionalNativeModule } from "expo";
+import { point, version, type Point } from "@field/shared";
 
 type Session = {
   id: string;
   state: "active" | "paused" | "stopped";
   pending: boolean;
 };
-type Saved = { intervalSeconds?: number; lastUpload?: string; token: string; accepted: boolean; session: Session | null };
+type Saved = { policyVersion?: string; intervalSeconds?: number; lastUpload?: string; token: string; accepted: boolean; session: Session | null };
 let saved: Saved = { token: "", accepted: false, session: null };
 let queued: Point[] = [];
 let subscription: Location.LocationSubscription | undefined;
@@ -82,12 +83,14 @@ export async function setIntervalSeconds(seconds: number) {
   await persist();
 }
 export async function accept() {
+  saved.policyVersion = version;
   saved.accepted = true;
   await persist();
 }
 export async function initialize() {
   const value = await SecureStore.getItemAsync("fieldline");
   if (value) saved = JSON.parse(value);
+  saved.accepted = saved.policyVersion === version;
   if (saved.session?.state === "active") await close("paused");
   notify();
 }
@@ -166,15 +169,25 @@ export async function start() {
     const { started } = await request("/sessions", { id: s.id });
     const startedAt = Date.parse(started);
     if (saved.session !== s || AppState.currentState !== "active") return;
+    // Older development builds can still share locations without this native module.
+    const battery = requireOptionalNativeModule<{getBatteryLevelAsync(): Promise<number>}>("ExpoBattery");
     const handle = await Location.watchPositionAsync(
       {
         accuracy: Location.Accuracy.Balanced,
         timeInterval: (saved.intervalSeconds ?? 5) * 1000,
         distanceInterval: 0,
       },
-      (location) => {
+      async (location) => {
+        if (saved.session !== s || AppState.currentState !== "active") return;
+        let level: number | undefined;
+        try {
+          level = await battery?.getBatteryLevelAsync();
+        } catch {
+          // A missing reading should never block a location update.
+        }
         if (saved.session !== s || AppState.currentState !== "active") return;
         const data = point.safeParse({
+          batteryPercent: level !== undefined && level >= 0 && level <= 1 ? Math.round(level * 100) : undefined,
           id: randomUUID(),
           latitude: location.coords.latitude,
           longitude: location.coords.longitude,

@@ -70,10 +70,11 @@ async function issue(c: PoolClient, owner: string, device: string | null) {
   );
   return token;
 }
-const devicesSQL = `SELECT d.id,d.name,coalesce(last.state,'stopped') AS state,
+const devicesSQL = `SELECT d.id,d.name,b.battery_percent,b.measured AS battery_measured,coalesce(last.state,'stopped') AS state,
   ST_Y(p.position::geometry) latitude,ST_X(p.position::geometry) longitude,p.accuracy,p.measured,p.received,coalesce(last.id=p.session,false) AS current_session
   FROM devices d JOIN users u ON u.id=d.owner
   LEFT JOIN LATERAL (SELECT id,state FROM sessions WHERE device=d.id ORDER BY started DESC LIMIT 1) last ON true
+  LEFT JOIN LATERAL (SELECT p.battery_percent,p.measured FROM points p JOIN sessions s ON s.id=p.session WHERE s.device=d.id AND p.battery_percent IS NOT NULL ORDER BY p.measured DESC,p.received DESC,p.id DESC LIMIT 1) b ON true
   LEFT JOIN LATERAL (SELECT p.* FROM points p JOIN sessions s ON p.session=s.id WHERE s.device=d.id ORDER BY measured DESC,received DESC,p.id DESC LIMIT 1) p ON true WHERE u.org=$1`;
 @Controller()
 class Api {
@@ -258,6 +259,10 @@ class Api {
       );
       if (!s) throw new NotFoundException();
       if (s.state !== "active") throw new ConflictException("Session closed");
+      if (points.some(p => p.batteryPercent !== undefined)) {
+        const consent = await c.query("SELECT FROM consents WHERE device=$1 AND version=$2", [u.device, version]);
+        if (!consent.rowCount) throw new ForbiddenException("Accept the updated battery disclosure");
+      }
       let inserted = 0;
       for (const p of points) {
         const t = Date.parse(p.measured);
@@ -266,8 +271,8 @@ class Api {
             "Measurement outside session or device clock ahead",
           );
         const r = await c.query(
-          "INSERT INTO points(session,id,position,measured,accuracy) VALUES($1,$2,ST_MakePoint($3,$4)::geography,$5,$6) ON CONFLICT DO NOTHING",
-          [id, p.id, p.longitude, p.latitude, p.measured, p.accuracy],
+          "INSERT INTO points(session,id,position,measured,accuracy,battery_percent) VALUES($1,$2,ST_MakePoint($3,$4)::geography,$5,$6,$7) ON CONFLICT DO NOTHING",
+          [id, p.id, p.longitude, p.latitude, p.measured, p.accuracy, p.batteryPercent ?? null],
         );
         inserted += r.rowCount ?? 0;
       }
