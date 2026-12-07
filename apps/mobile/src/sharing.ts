@@ -30,7 +30,6 @@ export const snapshot = () => ({
   ...saved,
   message,
   queued: queued.length,
-  intervalSeconds: saved.intervalSeconds ?? 5,
   starting,
 });
 export async function request(
@@ -74,12 +73,6 @@ export function report(e: unknown) {
 }
 export async function enroll(token: string) {
   saved = { token, accepted: false, session: null };
-  await persist();
-}
-export async function setIntervalSeconds(seconds: number) {
-  if (saved.session?.state === "active") throw Error("Pause sharing before changing the interval.");
-  if (![5, 15, 60].includes(seconds)) throw Error("Unsupported interval");
-  saved.intervalSeconds = seconds;
   await persist();
 }
 export async function accept() {
