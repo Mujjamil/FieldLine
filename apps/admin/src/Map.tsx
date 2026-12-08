@@ -1,9 +1,28 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { staleMs, type Device } from "@field/shared";
 
-export function MapView({
+import {DemoCity,sampleSite} from "./DemoCity";
+import { OnlineCity } from "./OnlineCity";
+const provider = import.meta.env.VITE_MAP_PROVIDER ?? "city";
+type Props = {devices:Device[];selected:string;select:(id:string)=>void};
+
+export function MapView(props:Props) {
+  const d=props.devices.find(item=>item.id===props.selected);
+  const site=sampleSite(d);
+  const [flat,setFlat]=useState(false);
+  const [failed,setFailed]=useState(false);
+  const fallback=useCallback(()=>{setFailed(true);setFlat(true);},[]);
+  if(!d || provider==="grid" || (!site && provider !== "city"))return <StreetMap {...props}/>;
+  return <div className="map-frame">
+    {failed && <p role="status">3D rendering unavailable. Showing the street map.</p>}
+    {<button className="map-mode" onClick={()=>{setFailed(false);setFlat(!flat);}}>{flat?"Show 3D map":"Show street map"}</button>}
+    {flat ? <StreetMap {...props}/> : site ? <DemoCity site={site} accuracy={d?.accuracy??null} fallback={fallback}/> : <OnlineCity devices={props.devices} device={d} select={props.select} fallback={fallback}/>}
+  </div>;
+}
+
+function StreetMap({
   devices,
   selected,
   select,
@@ -18,7 +37,7 @@ export function MapView({
   const [tileError, setTileError] = useState(false);
   const selectedDevice = devices.find((d) => d.id === selected);
   useEffect(() => {
-    const m = L.map(node.current!).setView([20, 0], 2);
+    const m = L.map(node.current!, {zoomControl:false}).setView([20, 0], 2);
     map.current = m;
     if (
       import.meta.env.VITE_MAP_PROVIDER === "maptiler" &&
@@ -32,7 +51,7 @@ export function MapView({
             '© <a href="https://www.maptiler.com/copyright/">MapTiler</a> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
         },
       ).addTo(m);
-    } else if ((import.meta.env.VITE_MAP_PROVIDER ?? "osm") === "osm") {
+    } else if (provider === "osm" || provider === "city") {
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 19,
         attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
@@ -52,7 +71,8 @@ export function MapView({
       }
       new CoordinateGrid({ attribution: "Local coordinate grid" }).addTo(m);
     }
-    L.control.scale().addTo(m);
+    L.control.zoom({position:"topright"}).addTo(m);
+    L.control.scale({position:"bottomright"}).addTo(m);
     return () => {
       m.remove();
       map.current = null;

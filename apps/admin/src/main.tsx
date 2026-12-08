@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { staleMs, type Device } from "@field/shared";
 import { MapView } from "./Map";
 import "./style.css";
+import appIcon from "../../mobile/assets/fieldline-icon.png";
 const base = import.meta.env.VITE_API_URL || "http://localhost:3000";
 async function api(path: string, token: string, body?: unknown) {
   const r = await fetch(base + path, {
@@ -93,7 +94,7 @@ function App() {
   }
   const brand = (
     <div className="brand">
-      <span aria-hidden="true">⌖</span> Fieldline
+      <img src={appIcon} alt="" /> Fieldline
     </div>
   );
   if (!token)
@@ -123,9 +124,18 @@ function App() {
   return (
     <>
       <header>
-        {brand}
+        <div className="workspace-title">{brand}<h1>Device map</h1></div>
         <div className="flex items-center gap-4">
-          <span>{account}</span>
+          <button
+            onClick={() => {
+              showInvite(!invite);
+              setCode("");
+              fail("");
+            }}
+          >
+            {invite ? "Close invitation" : "+ Create invitation"}
+          </button>
+          <span className="account">{account}</span>
           <button
             className="quiet"
             onClick={() => {
@@ -143,20 +153,7 @@ function App() {
         </div>
       </header>
       <main className="dashboard">
-        <section className="heading">
-          <div>
-            <h1>Device map</h1>
-          </div>
-          <button
-            onClick={() => {
-              showInvite(!invite);
-              setCode("");
-              fail("");
-            }}
-          >
-            {invite ? "Close invitation" : "+ Create invitation"}
-          </button>
-        </section>
+
         {invite && (
           <form className="invite" onSubmit={submit}>
             <label>
@@ -189,6 +186,7 @@ function App() {
             {visibleDevices.map((item) => (
               <button
                 key={item.id}
+                aria-pressed={selected === item.id}
                 className={"device " + (selected === item.id ? "chosen" : "")}
                 onClick={() => select(item.id)}
               >

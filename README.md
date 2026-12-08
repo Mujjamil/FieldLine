@@ -96,7 +96,9 @@ For Wi-Fi testing, set `EXPO_PUBLIC_API_URL=http://<computer-LAN-IP>:3000` in `a
 
 ## Map configuration
 
-The default `VITE_MAP_PROVIDER=osm` loads OpenStreetMap street tiles for interactive demos. It requires internet access and sends the viewed map area to the tile service. The ring around the selected device shows its reported accuracy radius. Public tiles are best-effort. Review the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/) and use a suitably licensed provider for production.
+The default `VITE_MAP_PROVIDER=city` follows the selected phone on an online, tilted OpenFreeMap map. Buildings appear in 3D where mapped footprints are available. The camera follows each changed position while preserving zoom and rotation. The map service receives requests for the viewed area. MapLibre uses WebGL and falls back to the street map if the 3D map cannot load.
+
+The optional `VITE_MAP_PROVIDER=osm` loads OpenStreetMap street tiles for interactive demos. It requires internet access and sends the viewed map area to the tile service. The ring around the selected device shows its reported accuracy radius. Public tiles are best-effort. Review the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/) and use a suitably licensed provider for production.
 
 For offline demos, `VITE_MAP_PROVIDER=grid` renders labeled coordinate tiles locally using Leaflet. Pan, zoom, select a marker or choose a device to center it. This view works without a tile service or API key.
 
@@ -139,3 +141,9 @@ The migration, seed and HTTP checks ran using an isolated PGlite PostgreSQL runt
 ### Battery reporting
 
 The updated disclosure covers reporting charge while sharing. Existing members review it again. Each eligible location fix can include a whole-number battery percentage (0–100). The device panel shows the last available reading with its associated measurement time. An unavailable reading leaves location sharing operational. Older development builds need a one-time Android rebuild to include Expo Battery. Pair the phone, select the Java runtime described above, and run `npm run android -w @field/mobile`. Restart the API after applying the migration with `npm run migrate`, or start a fresh `npm run demo` session.
+
+### Demo district maps
+
+The two seeded beacons open in a locally rendered, tilted 3D view. Each district bundles one zoom-14 vector tile from the 2026-11-22 OpenFreeMap planet snapshot. Buildings use mapped footprints and render heights. Switch to the street map for labels and wider coverage. Real handsets use the configured provider. The offline coordinate-grid setting takes precedence over the 3D demo.
+
+Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), distributed under the Open Database License, provided by [OpenFreeMap](https://openfreemap.org/) using [OpenMapTiles](https://openmaptiles.org/).
